@@ -1,0 +1,40 @@
+version: '3.8'
+
+volumes:
+  test_db:
+
+services:
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: test_db
+    volumes:
+      - test_db:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  api-data:
+    build: ./api-data
+    container_name: api-data
+    ports:
+      - "8081:8081"
+    environment:
+      INTERNAL_TOKEN: internal-secret
+
+  api-auth:
+    build: ./api-auth
+    container_name: api-auth
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_URL: jdbc:postgresql://db:5432/test_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      JWT_SECRET: my-super-secret-key
+      INTERNAL_TOKEN: internal-secret
+    depends_on:
+      - db
+      - api-data
